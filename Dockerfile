@@ -1,16 +1,14 @@
-FROM openjdk:8-jdk-alpine AS build
+# Build stage: same Maven and JDK image the GitLab pipeline uses
+FROM maven:3.9.6-eclipse-temurin-17 AS build
 WORKDIR /app
 
-# Install Maven in Alpine
-RUN apk add --no-cache maven
-
 COPY pom.xml .
-RUN mvn dependency:go-offline
+RUN mvn -B dependency:go-offline
 COPY src ./src
-RUN mvn clean package -DskipTests
+RUN mvn -B clean package -DskipTests
 
-# Run stage
-FROM openjdk:8-jre-alpine
+# Run stage: maintained JRE image (the openjdk images are deprecated)
+FROM eclipse-temurin:17-jre
 WORKDIR /app
 COPY --from=build /app/target/*.jar app.jar
 EXPOSE 8080
